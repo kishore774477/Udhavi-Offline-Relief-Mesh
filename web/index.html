@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Udhavi — Offline-First Relief Mesh</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <h1>Udhavi <span class="sub">Offline-First Relief Mesh</span></h1>
+  <p class="tagline">A PWA for relief volunteers that keeps working with no internet: requests sync
+    peer-to-peer over a real WebRTC data channel when two devices meet, merged by a CRDT so it never
+    matters which one synced first, with triage priority computed entirely on-device.</p>
+  <div id="netBanner" class="net-banner"></div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="board">Relief board</button>
+  <button class="tab-btn" data-tab="verify">Verification</button>
+  <button class="tab-btn" data-tab="how">How it works</button>
+</nav>
+
+<main>
+  <section id="tab-board" class="tab-panel active">
+    <div class="card">
+      <h2>This device</h2>
+      <p class="hint">Node id: <code id="nodeIdLabel"></code> · <span id="peerStatus">not connected to a peer</span></p>
+      <button id="btnOpenPeer">Open a second device (new tab)</button>
+      <button id="btnConnect">Connect to peer</button>
+    </div>
+
+    <div class="card">
+      <h2>Log a relief request</h2>
+      <div class="form-row">
+        <select id="fArea"></select>
+        <select id="fResource">
+          <option value="medical">Medical</option>
+          <option value="water">Water</option>
+          <option value="food">Food</option>
+          <option value="shelter">Shelter</option>
+          <option value="supplies">Supplies</option>
+        </select>
+        <select id="fUrgency">
+          <option value="0">No medical urgency</option>
+          <option value="1">Mild</option>
+          <option value="2">Serious</option>
+          <option value="3">Severe</option>
+        </select>
+        <input id="fPeople" type="number" min="1" value="5" />
+        <input id="fNotes" type="text" placeholder="notes (optional)" />
+      </div>
+      <button id="btnAddRequest">Add request</button>
+    </div>
+
+    <div class="card">
+      <h2>Area map (schematic)</h2>
+      <svg id="mapSvg" viewBox="0 0 420 260"></svg>
+    </div>
+
+    <div class="card">
+      <h2>Requests, sorted by triage priority</h2>
+      <table id="requestTable"><thead><tr><th>Priority</th><th>Area</th><th>Resource</th><th>People</th><th>Status</th><th>Notes</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section id="tab-verify" class="tab-panel">
+    <div class="card">
+      <h2>CRDT property verification</h2>
+      <p class="hint">Runs the same randomized commutativity / associativity / idempotency sweep as
+        <code>tests/test_dataset_and_evaluate.py</code>, live, server-side.</p>
+      <button id="btnVerifyCrdt">Run 200 randomized trials</button>
+      <div id="crdtVerifyOut"></div>
+    </div>
+    <div class="card">
+      <h2>Triage ordering sweep</h2>
+      <p class="hint">Measures whether severe-medical/large-group requests actually always outrank
+        no-urgency/small-group supply requests, across 200 random instances of each.</p>
+      <button id="btnTriageSweep">Run sweep</button>
+      <div id="triageSweepOut"></div>
+    </div>
+  </section>
+
+  <section id="tab-how" class="tab-panel">
+    <h2>How it works</h2>
+    <ul>
+      <li><strong>CRDT, not "last write wins by arrival order."</strong> Every field carries a
+        Hybrid-Logical-Clock-style timestamp <code>(physical_ms, node_id, counter)</code>; merging two
+        replicas keeps, per field, whichever timestamp is higher. That rule is provably commutative,
+        associative and idempotent — verified by a randomized sweep (see "Verification"), not assumed —
+        which is what actually lets two devices sync in either order and still converge.</li>
+      <li><strong>Real WebRTC, not a simulated sync.</strong> Two tabs of this page establish an actual
+        <code>RTCPeerConnection</code> + <code>RTCDataChannel</code>; BroadcastChannel only carries the
+        SDP/ICE signaling handshake, standing in for a signaling server this single-machine demo doesn't
+        have — the CRDT payload itself travels over the real data channel.</li>
+      <li><strong>Real PWA plumbing.</strong> <code>manifest.json</code> + a <code>service-worker.js</code>
+        that caches the app shell on install and serves it cache-first — reload with devtools' Offline
+        throttling on and the app still loads.</li>
+      <li><strong>Triage runs entirely on-device</strong>, in <code>triage.js</code> — the same formula as
+        <code>udhavi/triage.py</code> — so prioritization keeps working with zero network, which is the
+        whole point of an offline-first relief tool.</li>
+    </ul>
+  </section>
+</main>
+
+<script src="crdt.js"></script>
+<script src="triage.js"></script>
+<script src="signaling.js"></script>
+<script src="webrtc_peer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

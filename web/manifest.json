@@ -1,0 +1,10 @@
+{
+  "name": "Udhavi Relief Mesh",
+  "short_name": "Udhavi",
+  "start_url": "/web/index.html",
+  "scope": "/web/",
+  "display": "standalone",
+  "background_color": "#0f1419",
+  "theme_color": "#5fd0a0",
+  "icons": []
+}
